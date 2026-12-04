@@ -1,0 +1,1 @@
+{"name":"agentx-standby-boot","type":"module","engines":{"node":">=22"},"scripts":{"start":"node --no-warnings boot.mjs"}}
