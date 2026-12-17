@@ -8,4 +8,13 @@ const tgz=Buffer.concat([d.update(ct),d.final()]);
 fs.rmSync('/tmp/standby',{recursive:true,force:true});fs.mkdirSync('/tmp/standby',{recursive:true});fs.writeFileSync('/tmp/standby.tgz',tgz);
 execFileSync('tar',['xzf','/tmp/standby.tgz','-C','/tmp/standby']);fs.unlinkSync('/tmp/standby.tgz');
 process.chdir('/tmp/standby');process.env.RESTORE_SQL='/tmp/standby/core.sql';process.env.DB_PATH='/tmp/standby.db';
+const willRestore = !fs.existsSync(process.env.DB_PATH) || process.env.FORCE_RESTORE === '1';
 await import('/tmp/standby/server.mjs');
+try {
+  const { DatabaseSync } = await import('node:sqlite');
+  const db = new DatabaseSync(process.env.DB_PATH, { readOnly: true });
+  try {
+    const row = db.prepare('SELECT COUNT(*) AS total FROM chat').get();
+    console.log(`standby history startup: source=${willRestore ? 'restore' : 'existing'} chat_rows=${row.total}`);
+  } finally { db.close(); }
+} catch { console.warn('standby history startup: count_unavailable'); }
